@@ -604,3 +604,11 @@ async def websocket_endpoint(websocket: WebSocket):
             await websocket.receive_text()
     except WebSocketDisconnect:
         ws_manager.disconnect(websocket)
+
+try:
+    import os, runpy
+    from database import Base, engine
+    Base.metadata.create_all(bind=engine)
+    runpy.run_path(os.path.join(os.path.dirname(__file__), 'seed.py'), run_name='__main__')
+except Exception as _e:
+    print('DB init note:', _e)
