@@ -1,0 +1,14 @@
+﻿fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg2-binary
+passlib[bcrypt]
+bcrypt==4.0.1
+pyjwt
+python-dotenv
+requests
+dnspython
+urllib3
+pydantic[email]
+pytest
+httpx
