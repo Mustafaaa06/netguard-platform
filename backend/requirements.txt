@@ -10,5 +10,3 @@ requests
 dnspython
 urllib3
 pydantic[email]
-pytest
-httpx
