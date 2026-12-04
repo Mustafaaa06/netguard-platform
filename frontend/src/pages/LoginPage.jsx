@@ -161,34 +161,7 @@ export default function LoginPage() {
         </form>
 
         {/* Quick Demo Role Switcher for Testing & Defense */}
-        <div className="mt-6 pt-5 border-t border-slate-800">
-          <p className="text-xs text-slate-400 text-center mb-2.5">
-            Quick Demo Credentials (3 RBAC Roles)
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => quickFill("admin@netguard.io", "Admin@123")}
-              className="px-2 py-1.5 rounded bg-purple-950/60 hover:bg-purple-900/70 border border-purple-800/60 text-purple-200 text-xs font-medium"
-            >
-              Super Admin
-            </button>
-            <button
-              type="button"
-              onClick={() => quickFill("analyst@netguard.io", "Analyst@123")}
-              className="px-2 py-1.5 rounded bg-sky-950/60 hover:bg-sky-900/70 border border-sky-800/60 text-sky-200 text-xs font-medium"
-            >
-              Analyst
-            </button>
-            <button
-              type="button"
-              onClick={() => quickFill("user@netguard.io", "User@123")}
-              className="px-2 py-1.5 rounded bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-800/60 text-emerald-200 text-xs font-medium"
-            >
-              Viewer User
-            </button>
-          </div>
-        </div>
+        
       </div>
     </div>
   );
