@@ -1,4 +1,14 @@
-﻿# NetGuard — Cloud Network Reconnaissance & Security Auditing Platform
+## 🌐 Live Deployment (Production)
+
+- **Frontend Web App (HTTPS):** https://netguard-platform-heef.vercel.app
+- **Backend API (FastAPI):** https://netguard-platform-s2kq-rosy.vercel.app
+- **Interactive API Docs (Swagger):** https://netguard-platform-s2kq-rosy.vercel.app/docs
+- **Database:** PostgreSQL (Hosted on Neon Serverless)
+
+### 🔑 Demo Accounts (RBAC)
+- **Super Admin:** `admin@netguard.io` (Full access & scan execution)
+  
+ # NetGuard — Cloud Network Reconnaissance & Security Auditing Platform
 
 Full-stack Web Engineering Capstone Project featuring multi-user Role-Based Access Control (RBAC), parallel TCP port reconnaissance, HTTP security header auditing, DNS enumeration, real-time WebSocket notifications, background periodic monitoring, and an interactive analytics dashboard.
 
