@@ -3,9 +3,9 @@ import { useState, useRef, useEffect } from "react";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 const QUICK_PROMPTS = [
-  "شرح خطورة Open Ports",
-  "إزاي أصلح نقص HSTS و CSP؟",
-  "إزاي بيتحسب Security Score؟",
+  "Explain Open Ports risk",
+  "How to fix HSTS & CSP?",
+  "How is Security Score calculated?",
 ];
 
 export default function SecurityChatbot() {
@@ -15,7 +15,8 @@ export default function SecurityChatbot() {
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      content: "أهلاً بك في NetGuard AI. اسألني عن أي منفذ مفتوح، ثغرة في الـ HTTP Headers، أو نتائج الفحص.",
+      content:
+        "Hi! I'm NetGuard AI. Ask me in English or Arabic about open ports, HTTP security headers, or scan results.",
     },
   ]);
   const endRef = useRef(null);
@@ -42,12 +43,12 @@ export default function SecurityChatbot() {
       const data = await res.json();
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: data.reply || "لم أتمكن من معالجة الطلب حالياً." },
+        { role: "assistant", content: data.reply || "Unable to process request right now." },
       ]);
     } catch {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: "تعذر الاتصال بالسيرفر، تأكد من اتصال الإنترنت." },
+        { role: "assistant", content: "Connection error. Please check your network and try again." },
       ]);
     } finally {
       setLoading(false);
@@ -77,6 +78,7 @@ export default function SecurityChatbot() {
             {messages.map((m, idx) => (
               <div
                 key={idx}
+                dir="auto"
                 className={`p-2.5 rounded-lg whitespace-pre-line leading-relaxed ${
                   m.role === "user"
                     ? "bg-sky-600 text-white ml-8"
@@ -88,7 +90,7 @@ export default function SecurityChatbot() {
             ))}
             {loading && (
               <div className="p-2.5 rounded-lg bg-slate-800/70 text-slate-400 mr-12">
-                جاري التحليل...
+                Analyzing...
               </div>
             )}
             <div ref={endRef} />
@@ -116,9 +118,10 @@ export default function SecurityChatbot() {
           >
             <input
               type="text"
+              dir="auto"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="اكتب سؤالك الأمني هنا..."
+              placeholder="Ask a security question (EN / عربي)..."
               className="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-sky-500"
             />
             <button
@@ -126,7 +129,7 @@ export default function SecurityChatbot() {
               disabled={loading}
               className="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-xs font-medium"
             >
-              إرسال
+              Send
             </button>
           </form>
         </div>
@@ -137,7 +140,7 @@ export default function SecurityChatbot() {
         onClick={() => setOpen((v) => !v)}
         className="ml-auto flex items-center gap-2 px-4 py-3 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium shadow-lg shadow-sky-950/50 transition"
       >
-        <span>{open ? "إغلاق المساعد" : "NetGuard AI"}</span>
+        <span>{open ? "Close AI" : "NetGuard AI"}</span>
       </button>
     </div>
   );
