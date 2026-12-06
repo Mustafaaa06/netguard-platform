@@ -1,0 +1,144 @@
+import { useState, useRef, useEffect } from "react";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+
+const QUICK_PROMPTS = [
+  "شرح خطورة Open Ports",
+  "إزاي أصلح نقص HSTS و CSP؟",
+  "إزاي بيتحسب Security Score؟",
+];
+
+export default function SecurityChatbot() {
+  const [open, setOpen] = useState(false);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [messages, setMessages] = useState([
+    {
+      role: "assistant",
+      content: "أهلاً بك في NetGuard AI. اسألني عن أي منفذ مفتوح، ثغرة في الـ HTTP Headers، أو نتائج الفحص.",
+    },
+  ]);
+  const endRef = useRef(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, open]);
+
+  const sendMessage = async (textToSend) => {
+    const text = (textToSend ?? input).trim();
+    if (!text || loading) return;
+
+    const updated = [...messages, { role: "user", content: text }];
+    setMessages(updated);
+    setInput("");
+    setLoading(true);
+
+    try {
+      const res = await fetch(`${API_URL}/api/v1/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, history: updated.slice(-6) }),
+      });
+      const data = await res.json();
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: data.reply || "لم أتمكن من معالجة الطلب حالياً." },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: "تعذر الاتصال بالسيرفر، تأكد من اتصال الإنترنت." },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed bottom-5 right-5 z-50">
+      {open && (
+        <div className="mb-3 w-[calc(100vw-2.5rem)] sm:w-96 rounded-xl bg-slate-900 border border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+          <div className="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-sm font-semibold text-slate-100">NetGuard AI Assistant</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="text-slate-400 hover:text-white text-lg leading-none px-1"
+              aria-label="Close chat"
+            >
+              ×
+            </button>
+          </div>
+
+          <div className="p-3 h-72 overflow-y-auto space-y-2.5 text-xs">
+            {messages.map((m, idx) => (
+              <div
+                key={idx}
+                className={`p-2.5 rounded-lg whitespace-pre-line leading-relaxed ${
+                  m.role === "user"
+                    ? "bg-sky-600 text-white ml-8"
+                    : "bg-slate-800/90 text-slate-200 mr-6 border border-slate-700/60"
+                }`}
+              >
+                {m.content}
+              </div>
+            ))}
+            {loading && (
+              <div className="p-2.5 rounded-lg bg-slate-800/70 text-slate-400 mr-12">
+                جاري التحليل...
+              </div>
+            )}
+            <div ref={endRef} />
+          </div>
+
+          <div className="px-3 pb-2 flex gap-1.5 overflow-x-auto">
+            {QUICK_PROMPTS.map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => sendMessage(q)}
+                className="shrink-0 px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] border border-slate-700"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendMessage();
+            }}
+            className="p-2.5 border-t border-slate-800 flex gap-2 bg-slate-950"
+          >
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="اكتب سؤالك الأمني هنا..."
+              className="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-sky-500"
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-xs font-medium"
+            >
+              إرسال
+            </button>
+          </form>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="ml-auto flex items-center gap-2 px-4 py-3 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium shadow-lg shadow-sky-950/50 transition"
+      >
+        <span>{open ? "إغلاق المساعد" : "NetGuard AI"}</span>
+      </button>
+    </div>
+  );
+}
