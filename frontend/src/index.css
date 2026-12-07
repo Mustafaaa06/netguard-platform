@@ -23,14 +23,14 @@ body {
   background: #ef233c;
 }
 
-.bg-\[\#111827\] {
+.bg-[\#111827] {
   position: relative;
   background-color: #0d1117 !important;
   border-color: rgba(38, 43, 54, 0.9) !important;
   box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.85);
 }
 
-.bg-\[\#111827\]::before {
+.bg-[\#111827]::before {
   content: "";
   position: absolute;
   top: -1px;
@@ -119,43 +119,17 @@ path.recharts-sector[fill="#0ea5e9"],
 path.recharts-sector[fill="#38bdf8"],
 path.recharts-sector[fill="#0284c7"],
 path.recharts-sector[fill="#3b82f6"] {
-  fill: #9f1239 !important;
+  fill: #10b981 !important;
 }
 
 .recharts-legend-item .recharts-surface path[fill="#0ea5e9"],
 .recharts-legend-item .recharts-surface path[fill="#38bdf8"],
 .recharts-legend-item .recharts-surface path[fill="#0284c7"],
 .recharts-legend-item .recharts-surface path[fill="#3b82f6"] {
-  fill: #9f1239 !important;
+  fill: #10b981 !important;
 }
 
 .recharts-default-tooltip {
   background-color: #0d1117 !important;
   border: 1px solid rgba(239, 35, 60, 0.6) !important;
-  border-radius: 0.5rem !important;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-  font-size: 12px !important;
-}
-
-.recharts-legend-item-text[style*="14, 165, 233"],
-.recharts-legend-item-text[style*="56, 189, 248"],
-.recharts-legend-item-text[style*="2, 132, 199"],
-.recharts-legend-item-text[style*="59, 130, 246"],
-.recharts-legend-item-text[style*="0ea5e9" i],
-.recharts-legend-item-text[style*="38bdf8" i] {
-  color: #f43f5e !important;
-}
-
-.recharts-wrapper text[fill="#0ea5e9"],
-.recharts-wrapper text[fill="#38bdf8"],
-.recharts-wrapper text[fill="#0284c7"],
-.recharts-wrapper text[fill="#3b82f6"] {
-  fill: #f43f5e !important;
-}
-
-.recharts-wrapper path[stroke="#0ea5e9"],
-.recharts-wrapper path[stroke="#38bdf8"],
-.recharts-wrapper path[stroke="#0284c7"],
-.recharts-wrapper path[stroke="#3b82f6"] {
-  stroke: #f43f5e !important;
-}
+  border-radius: 0.5rem !important
