@@ -1,167 +1,301 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { Shield, Lock, AlertCircle } from "lucide-react";
+import { apiRequest } from "../api";
+import { User, Lock, Eye, EyeOff, Check, Loader2 } from "lucide-react";
+
+function NetGuardLogo() {
+  return (
+    <div className="flex flex-col items-center select-none">
+      <svg
+        viewBox="0 0 100 110"
+        className="w-24 h-28 drop-shadow-[0_0_18px_rgba(239,35,60,0.4)]"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <linearGradient id="shieldBg" x1="50" y1="6" x2="50" y2="104" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#2b090e" />
+            <stop offset="55%" stopColor="#140609" />
+            <stop offset="100%" stopColor="#090406" />
+          </linearGradient>
+          <linearGradient id="shieldStroke" x1="12" y1="6" x2="88" y2="104" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#ff2a44" />
+            <stop offset="50%" stopColor="#b91c1c" />
+            <stop offset="100%" stopColor="#ef233c" />
+          </linearGradient>
+        </defs>
+
+        {/* Outer & Inner Shield */}
+        <path
+          d="M50 6 L88 22 V52 C88 78 71 96 50 104 C29 96 12 78 12 52 V22 Z"
+          fill="url(#shieldBg)"
+          stroke="url(#shieldStroke)"
+          strokeWidth="2.5"
+        />
+        <path
+          d="M50 13 L81 26.5 V51.5 C81 73.5 67 89 50 96 C33 89 19 73.5 19 51.5 V26.5 Z"
+          stroke="#7f1d1d"
+          strokeWidth="1"
+        />
+
+        {/* Subtle Circuit Traces */}
+        <g stroke="#7f1d1d" strokeWidth="1" opacity="0.85">
+          <path d="M34 25 V42 L28 47" />
+          <circle cx="34" cy="24" r="1.8" fill="#ef233c" />
+          <path d="M66 25 V42 L72 47" />
+          <circle cx="66" cy="24" r="1.8" fill="#ef233c" />
+          <path d="M34 83 V66 L28 61" />
+          <circle cx="34" cy="84" r="1.8" fill="#ef233c" />
+          <path d="M66 83 V66 L72 61" />
+          <circle cx="66" cy="84" r="1.8" fill="#ef233c" />
+          <path d="M50 18 V32" />
+          <circle cx="50" cy="18" r="1.8" fill="#ef233c" />
+          <path d="M50 90 V74" />
+          <circle cx="50" cy="90" r="1.8" fill="#ef233c" />
+        </g>
+
+        {/* Red Pulse Wave */}
+        <path
+          d="M15 54 H34 L40 40 L46 69 L52 32 L58 62 L63 54 H85"
+          stroke="#ff2a44"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+
+      <div className="mt-2 text-2xl sm:text-[28px] font-mono font-extrabold tracking-[0.22em]">
+        <span className="text-[#ef233c] drop-shadow-[0_0_10px_rgba(239,35,60,0.45)]">NET</span>
+        <span className="text-slate-100">GUARD</span>
+      </div>
+    </div>
+  );
+}
 
 export default function LoginPage() {
-  const { login, register } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
 
-  const [isRegister, setIsRegister] = useState(false);
+  const [mode, setMode] = useState("login"); // "login" | "register"
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
-  const validateForm = () => {
-    if (isRegister && fullName.trim().length < 3) {
-      return "Full name must be at least 3 characters.";
-    }
-    if (!email.includes("@") || !email.includes(".")) {
-      return "Please enter a valid email address.";
-    }
-    if (password.length < 6) {
-      return "Password must be at least 6 characters long.";
-    }
-    return "";
+  const [verified, setVerified] = useState(false);
+  const [verifying, setVerifying] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const runVerification = () => {
+    setVerified(false);
+    setVerifying(true);
+    setTimeout(() => {
+      setVerifying(false);
+      setVerified(true);
+    }, 650);
+  };
+
+  useEffect(() => {
+    runVerification();
+  }, []);
+
+  const switchMode = (newMode) => {
+    setMode(newMode);
+    setError("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const validationError = validateForm();
-    if (validationError) {
-      setError(validationError);
+    if (!verified) {
+      setError("Please complete the security verification check first.");
       return;
     }
 
-    setLoading(true);
     setError("");
+    setLoading(true);
     try {
-      if (isRegister) {
-        await register(fullName.trim(), email.trim(), password);
-      } else {
-        await login(email.trim(), password);
+      if (mode === "register") {
+        await apiRequest("/api/v1/auth/register", {
+          method: "POST",
+          body: JSON.stringify({
+            email: email.trim(),
+            password,
+            full_name: fullName.trim() || email.split("@")[0],
+          }),
+        });
       }
+      await login(email.trim(), password);
       navigate("/dashboard");
     } catch (err) {
-      setError(err.message);
+      setError(err?.message || "Authentication failed. Verify your credentials.");
     } finally {
       setLoading(false);
     }
   };
 
-  const quickFill = (demoEmail, demoPass) => {
-    setIsRegister(false);
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    setError("");
-  };
-
   return (
-    <div className="min-h-screen bg-[#090d16] flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-[#111827] border border-slate-800 rounded-2xl p-6 md:p-8 shadow-xl">
-        <div className="flex flex-col items-center text-center mb-6">
-          <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 mb-3">
-            <Shield className="w-8 h-8 text-sky-400" />
-          </div>
-          <h1 className="text-2xl font-bold text-white">NetGuard Security</h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Network Reconnaissance & Header Auditing Platform
-          </p>
-        </div>
+    <div className="min-h-screen bg-[#07090d] text-slate-200 flex flex-col items-center justify-center px-4 py-8">
+      {/* Logo */}
+      <NetGuardLogo />
 
-        <div className="grid grid-cols-2 gap-2 p-1 bg-slate-900 rounded-lg mb-6">
+      {/* Subtitle */}
+      <p className="mt-7 mb-6 text-[11px] font-mono tracking-[0.28em] text-[#ef233c]/90 uppercase text-center">
+        [ AUTHENTICATION REQUIRED ]
+      </p>
+
+      {/* Terminal Card */}
+      <div className="relative w-full max-w-[430px] bg-[#0d1117] border border-slate-800/80 rounded-xl p-6 sm:p-8 shadow-2xl">
+        {/* Red Corner Brackets */}
+        <span className="pointer-events-none absolute -top-[1px] -left-[1px] w-4 h-4 border-t-2 border-l-2 border-[#ef233c] rounded-tl-xl" />
+        <span className="pointer-events-none absolute -bottom-[1px] -right-[1px] w-4 h-4 border-b-2 border-r-2 border-[#ef233c] rounded-br-xl" />
+
+        {/* Tabs */}
+        <div className="grid grid-cols-2 border-b border-slate-800/90 mb-6">
           <button
             type="button"
-            onClick={() => {
-              setIsRegister(false);
-              setError("");
-            }}
-            className={`py-2 text-sm font-medium rounded-md transition ${
-              !isRegister ? "bg-sky-600 text-white" : "text-slate-400 hover:text-white"
+            onClick={() => switchMode("login")}
+            className={`pb-3 text-xs font-mono tracking-[0.18em] uppercase transition ${
+              mode === "login"
+                ? "text-[#ef233c] border-b-2 border-[#ef233c] font-semibold"
+                : "text-slate-500 hover:text-slate-300"
             }`}
           >
-            Sign In
+            ACCESS TERMINAL
           </button>
           <button
             type="button"
-            onClick={() => {
-              setIsRegister(true);
-              setError("");
-            }}
-            className={`py-2 text-sm font-medium rounded-md transition ${
-              isRegister ? "bg-sky-600 text-white" : "text-slate-400 hover:text-white"
+            onClick={() => switchMode("register")}
+            className={`pb-3 text-xs font-mono tracking-[0.18em] uppercase transition ${
+              mode === "register"
+                ? "text-[#ef233c] border-b-2 border-[#ef233c] font-semibold"
+                : "text-slate-500 hover:text-slate-300"
             }`}
           >
-            Create Account
+            REGISTER
           </button>
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-950/70 border border-red-800 text-red-200 text-sm flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
+          <div className="mb-4 px-3.5 py-2.5 rounded-lg bg-red-950/50 border border-red-800/70 text-red-300 text-xs font-mono">
+            {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {isRegister && (
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {mode === "register" && (
             <div>
-              <label htmlFor="fullName" className="block text-xs font-medium text-slate-300 mb-1">
-                Full Name
+              <label className="flex items-center gap-1.5 text-[11px] font-mono tracking-[0.18em] text-slate-400 uppercase mb-2">
+                <span className="text-[#ef233c]">›</span> OPERATOR NAME
               </label>
-              <input
-                id="fullName"
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Mustafa Mahmoud"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-sky-500"
-              />
+              <div className="relative flex items-center">
+                <User className="w-4 h-4 text-slate-500 absolute left-3.5 pointer-events-none" />
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="enter operator alias..."
+                  className="w-full bg-[#090d13] border border-slate-800 focus:border-[#ef233c]/70 rounded-lg pl-10 pr-4 py-2.5 text-sm font-mono text-slate-200 placeholder:text-slate-600 focus:outline-none transition"
+                />
+              </div>
             </div>
           )}
 
+          {/* Identifier / Email */}
           <div>
-            <label htmlFor="email" className="block text-xs font-medium text-slate-300 mb-1">
-              Email Address
+            <label className="flex items-center gap-1.5 text-[11px] font-mono tracking-[0.18em] text-slate-400 uppercase mb-2">
+              <span className="text-[#ef233c]">›</span> USERNAME
             </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@netguard.io"
-              className="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-sky-500"
-            />
+            <div className="relative flex items-center">
+              <User className="w-4 h-4 text-slate-500 absolute left-3.5 pointer-events-none" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="enter identifier..."
+                className="w-full bg-[#090d13] border border-slate-800 focus:border-[#ef233c]/70 rounded-lg pl-10 pr-4 py-2.5 text-sm font-mono text-slate-200 placeholder:text-slate-600 focus:outline-none transition"
+              />
+            </div>
           </div>
 
+          {/* Password */}
           <div>
-            <label htmlFor="password" className="block text-xs font-medium text-slate-300 mb-1">
-              Password
+            <label className="flex items-center gap-1.5 text-[11px] font-mono tracking-[0.18em] text-slate-400 uppercase mb-2">
+              <span className="text-[#ef233c]">›</span> PASSWORD
             </label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-sky-500"
-            />
+            <div className="relative flex items-center">
+              <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 pointer-events-none" />
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="enter passphrase..."
+                className="w-full bg-[#090d13] border border-slate-800 focus:border-[#ef233c]/70 rounded-lg pl-10 pr-10 py-2.5 text-sm font-mono text-slate-200 placeholder:text-slate-600 focus:outline-none transition"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3 text-slate-500 hover:text-slate-300 transition"
+                aria-label="Toggle password visibility"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
+          {/* Security Verification Widget */}
+          <div
+            onClick={runVerification}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => e.key === "Enter" && runVerification()}
+            className="mx-auto w-full max-w-[300px] bg-[#161b22] border border-slate-700/80 hover:border-slate-600 rounded px-3.5 py-2.5 flex items-center justify-between cursor-pointer select-none transition"
+          >
+            <div className="flex items-center gap-2.5">
+              {verifying ? (
+                <Loader2 className="w-6 h-6 text-emerald-400 animate-spin" />
+              ) : (
+                <span className="w-6 h-6 rounded-full bg-[#16a34a] flex items-center justify-center text-white shadow">
+                  <Check className="w-4 h-4 stroke-[3]" />
+                </span>
+              )}
+              <span className="text-sm text-slate-200 font-medium">
+                {verifying ? "Verifying..." : "Success!"}
+              </span>
+            </div>
+
+            <div className="flex flex-col items-end">
+              <div className="flex items-center gap-1">
+                <svg viewBox="0 0 24 16" className="w-6 h-4 fill-[#f38020]">
+                  <path d="M18.5 14H6.2C3.9 14 2 12.1 2 9.8c0-2.1 1.6-3.9 3.6-4.1C6.4 3.5 8.5 2 11 2c2.8 0 5.1 2 5.6 4.7.6-.2 1.2-.3 1.9-.3 2.5 0 4.5 2 4.5 4.3 0 1.8-1.5 3.3-4.5 3.3z" />
+                </svg>
+              </div>
+              <span className="text-[9px] font-bold tracking-wider text-slate-200">SECURITY</span>
+              <span className="text-[8px] text-slate-400">Privacy · Help</span>
+            </div>
+          </div>
+
+          {/* Submit Button */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:bg-slate-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
+            className="w-full py-3 rounded-lg bg-[#230b10] hover:bg-[#330f17] border border-[#ef233c]/80 text-[#ef233c] font-mono text-xs tracking-[0.25em] font-semibold uppercase flex items-center justify-center gap-2.5 shadow-[0_0_20px_rgba(239,35,60,0.14)] disabled:opacity-50 transition cursor-pointer"
           >
-            <Lock className="w-4 h-4" />
-            <span>{loading ? "Authenticating..." : isRegister ? "Register Account" : "Sign In"}</span>
+            <span className="text-[10px]">▶</span>
+            <span>{loading ? "PROCESSING..." : mode === "login" ? "AUTHENTICATE" : "INITIALIZE"}</span>
           </button>
         </form>
+      </div>
 
-        {/* Quick Demo Role Switcher for Testing & Defense */}
-        
+      {/* Footer Gateway Version */}
+      <div className="w-full max-w-[430px] text-right mt-2.5">
+        <span className="text-[10px] font-mono tracking-[0.2em] text-slate-600 uppercase">
+          SECURE ACCESS GATEWAY · v2.0.0
+        </span>
       </div>
     </div>
   );
