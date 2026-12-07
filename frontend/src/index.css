@@ -5,12 +5,45 @@
 body {
   background-color: #07090d;
   color: #e2e8f0;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #07090d;
+}
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ef233c;
 }
 
 
 .bg-\[\#111827\] {
+  position: relative;
   background-color: #0d1117 !important;
   border-color: rgba(30, 41, 59, 0.85) !important;
+  box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.8);
+}
+
+.bg-\[\#111827\]::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 14px;
+  height: 14px;
+  border-top: 2px solid #ef233c;
+  border-left: 2px solid #ef233c;
+  border-top-left-radius: 0.75rem;
+  pointer-events: none;
+  z-index: 10;
 }
 
 
@@ -19,17 +52,48 @@ body {
   border: 1px solid rgba(239, 35, 60, 0.8) !important;
   color: #ef233c !important;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   box-shadow: 0 0 18px rgba(239, 35, 60, 0.14);
+  transition: all 0.2s ease;
 }
 
 .bg-sky-600:hover,
 .hover\:bg-sky-500:hover {
   background-color: #330f17 !important;
   color: #ff4d63 !important;
+  box-shadow: 0 0 22px rgba(239, 35, 60, 0.25);
+}
+
+
+.text-sky-400,
+.text-sky-500 {
+  color: #ef233c !important;
+}
+
+.hover\:text-sky-300:hover,
+.hover\:text-sky-400:hover {
+  color: #ff4d63 !important;
+}
+
+.bg-sky-500\/10,
+.bg-sky-500\/20 {
+  background-color: rgba(239, 35, 60, 0.12) !important;
+}
+
+.border-sky-500,
+.focus\:border-sky-500:focus {
+  border-color: rgba(239, 35, 60, 0.75) !important;
 }
 
 
 .recharts-bar-rectangle path {
   fill: #ef233c !important;
+}
+
+.recharts-default-tooltip {
+  background-color: #0d1117 !important;
+  border: 1px solid rgba(239, 35, 60, 0.6) !important;
+  border-radius: 0.5rem !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-size: 12px !important;
 }

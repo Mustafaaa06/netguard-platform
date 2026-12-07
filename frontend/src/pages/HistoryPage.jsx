@@ -53,7 +53,7 @@ export default function HistoryPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white">Audit & Scan History</h2>
+        <h2 className="text-2xl font-bold text-white tracking-tight">Audit & Scan History</h2>
         <p className="text-sm text-slate-400">
           Server-side paginated audit logs with drift tracking, AI analysis, and report exports
         </p>
@@ -68,12 +68,12 @@ export default function HistoryPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Filter by domain or IP..."
-          className="flex-1 px-3.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-sky-500"
+          className="flex-1 px-3.5 py-2 rounded-lg bg-[#090d13] border border-slate-800 text-white text-sm font-mono focus:outline-none focus:border-[#ef233c]/70"
         />
         <select
           value={minScore}
           onChange={(e) => setMinScore(e.target.value)}
-          className="px-3.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-sm focus:outline-none focus:border-sky-500"
+          className="px-3.5 py-2 rounded-lg bg-[#090d13] border border-slate-800 text-slate-200 text-sm font-mono focus:outline-none focus:border-[#ef233c]/70"
         >
           <option value="">All Security Scores</option>
           <option value="80">Score ≥ 80 (Strong)</option>
@@ -81,7 +81,7 @@ export default function HistoryPage() {
         </select>
         <button
           type="submit"
-          className="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium flex items-center justify-center gap-2"
+          className="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs uppercase font-semibold flex items-center justify-center gap-2 cursor-pointer"
         >
           <Search className="w-4 h-4" />
           <span>Apply Filters</span>
@@ -92,7 +92,7 @@ export default function HistoryPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-800 bg-slate-900/60 text-slate-400">
+              <tr className="border-b border-slate-800 bg-[#090d13] text-slate-400 font-mono text-xs uppercase tracking-wider">
                 <th className="py-3 px-4">ID</th>
                 <th className="py-3 px-4">Target & Drift</th>
                 <th className="py-3 px-4">Resolved IP</th>
@@ -104,13 +104,13 @@ export default function HistoryPage() {
             <tbody className="divide-y divide-slate-800/70">
               {loading ? (
                 <tr>
-                  <td colSpan="6" className="py-8 text-center text-slate-400">
+                  <td colSpan="6" className="py-8 text-center text-slate-400 font-mono">
                     Loading scan records...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="py-8 text-center text-slate-400">
+                  <td colSpan="6" className="py-8 text-center text-slate-400 font-mono">
                     No scan records match your criteria.
                   </td>
                 </tr>
@@ -121,18 +121,18 @@ export default function HistoryPage() {
                     drift && !drift.isBaseline && (drift.scoreDelta < 0 || drift.portsDelta > 0);
 
                   return (
-                    <tr key={item.id} className="hover:bg-slate-800/30">
-                      <td className="py-3 px-4 font-mono text-slate-400">#{item.id}</td>
+                    <tr key={item.id} className="hover:bg-slate-900/50 transition">
+                      <td className="py-3 px-4 font-mono text-slate-500">#{item.id}</td>
                       <td className="py-3 px-4">
                         <div className="font-medium text-white">{item.target}</div>
                         {drift && !drift.isBaseline && (
                           <span
-                            className={`inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-medium ${
+                            className={`inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-mono font-medium ${
                               hasRiskIncrease
                                 ? "bg-amber-950/80 text-amber-300 border border-amber-800/70"
                                 : drift.scoreDelta > 0 || drift.portsDelta < 0
                                 ? "bg-emerald-950/80 text-emerald-300 border border-emerald-800/70"
-                                : "bg-slate-800/80 text-slate-400 border border-slate-700/70"
+                                : "bg-slate-900 text-slate-400 border border-slate-800"
                             }`}
                           >
                             {drift.scoreDelta === 0 && drift.portsDelta === 0
@@ -146,8 +146,8 @@ export default function HistoryPage() {
                         )}
                       </td>
                       <td className="py-3 px-4 font-mono text-slate-300">{item.resolved_ip}</td>
-                      <td className="py-3 px-4 text-slate-300">{item.open_ports_count}</td>
-                      <td className="py-3 px-4 font-semibold text-sky-400">
+                      <td className="py-3 px-4 font-mono text-slate-300">{item.open_ports_count}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-[#ef233c]">
                         {item.security_score} / 100
                       </td>
                       <td className="py-3 px-4">
@@ -155,7 +155,7 @@ export default function HistoryPage() {
                           <button
                             type="button"
                             onClick={() => triggerAiAnalysis(item)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-sky-950 hover:bg-sky-900 border border-sky-700/80 text-sky-200 text-xs font-medium transition"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#230b10] hover:bg-[#330f17] border border-[#ef233c]/70 text-[#ef233c] font-mono text-xs font-semibold transition cursor-pointer"
                           >
                             <Sparkles className="w-3 h-3" />
                             <span>AI Analyze</span>
@@ -163,14 +163,14 @@ export default function HistoryPage() {
                           <button
                             type="button"
                             onClick={() => exportExecutivePdf(item, drift)}
-                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs transition"
+                            className="px-2 py-1 rounded bg-[#131822] hover:bg-slate-800 border border-slate-800 text-slate-200 font-mono text-xs transition cursor-pointer"
                           >
                             PDF
                           </button>
                           <button
                             type="button"
                             onClick={() => exportScanJson(item)}
-                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs transition"
+                            className="px-2 py-1 rounded bg-[#131822] hover:bg-slate-800 border border-slate-800 text-slate-300 font-mono text-xs transition cursor-pointer"
                           >
                             JSON
                           </button>
@@ -179,7 +179,7 @@ export default function HistoryPage() {
                               href={getReportDownloadUrl(item.report_url)}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-sky-400 hover:text-sky-300"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#090d13] hover:bg-slate-900 border border-slate-800 font-mono text-xs text-[#ef233c]"
                             >
                               <Download className="w-3 h-3" />
                               <span>Raw</span>
@@ -195,22 +195,22 @@ export default function HistoryPage() {
           </table>
         </div>
 
-        <div className="px-4 py-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+        <div className="px-4 py-3 border-t border-slate-800 flex items-center justify-between text-xs font-mono text-slate-400">
           <span>
-            Showing page {page} of {pages} ({total} total scans)
+            Page {page} of {pages} ({total} total scans)
           </span>
           <div className="flex items-center gap-2">
             <button
               disabled={page <= 1}
               onClick={() => fetchHistory(page - 1)}
-              className="p-1.5 rounded bg-slate-800 disabled:opacity-40 text-white"
+              className="p-1.5 rounded bg-[#131822] border border-slate-800 disabled:opacity-40 text-white"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               disabled={page >= pages}
               onClick={() => fetchHistory(page + 1)}
-              className="p-1.5 rounded bg-slate-800 disabled:opacity-40 text-white"
+              className="p-1.5 rounded bg-[#131822] border border-slate-800 disabled:opacity-40 text-white"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
