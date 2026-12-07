@@ -12,11 +12,12 @@ export default function SecurityChatbot() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [activeContext, setActiveContext] = useState(null);
   const [messages, setMessages] = useState([
     {
       role: "assistant",
       content:
-        "Hi! I'm NetGuard AI. Ask me in English or Arabic about open ports, HTTP security headers, or scan results.",
+        "Hi! I'm NetGuard AI. Ask me in English or Arabic about open ports, security headers, or click 'AI Analyze' on any scan.",
     },
   ]);
   const endRef = useRef(null);
@@ -25,10 +26,11 @@ export default function SecurityChatbot() {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, open]);
 
-  const sendMessage = async (textToSend) => {
+  const sendMessage = async (textToSend, overrideContext = null) => {
     const text = (textToSend ?? input).trim();
     if (!text || loading) return;
 
+    const contextToUse = overrideContext ?? activeContext;
     const updated = [...messages, { role: "user", content: text }];
     setMessages(updated);
     setInput("");
@@ -38,7 +40,11 @@ export default function SecurityChatbot() {
       const res = await fetch(`${API_URL}/api/v1/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, history: updated.slice(-6) }),
+        body: JSON.stringify({
+          message: text,
+          history: updated.slice(-6),
+          scan_context: contextToUse,
+        }),
       });
       const data = await res.json();
       setMessages((prev) => [
@@ -54,6 +60,18 @@ export default function SecurityChatbot() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const handleAnalyzeEvent = (e) => {
+      const ctx = e.detail;
+      if (!ctx) return;
+      setOpen(true);
+      setActiveContext(ctx);
+      sendMessage(`Analyze scan results for ${ctx.target} and recommend security fixes.`, ctx);
+    };
+    window.addEventListener("netguard:analyze-scan", handleAnalyzeEvent);
+    return () => window.removeEventListener("netguard:analyze-scan", handleAnalyzeEvent);
+  });
 
   return (
     <div className="fixed bottom-5 right-5 z-50">
@@ -74,6 +92,21 @@ export default function SecurityChatbot() {
             </button>
           </div>
 
+          {activeContext && (
+            <div className="px-3 py-1.5 bg-sky-950/70 border-b border-sky-800/50 flex items-center justify-between text-[11px] text-sky-200">
+              <span className="truncate">
+                Context: <strong>{activeContext.target}</strong> ({activeContext.score}/100)
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveContext(null)}
+                className="text-sky-400 hover:text-white ml-2"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+
           <div className="p-3 h-72 overflow-y-auto space-y-2.5 text-xs">
             {messages.map((m, idx) => (
               <div
@@ -90,7 +123,7 @@ export default function SecurityChatbot() {
             ))}
             {loading && (
               <div className="p-2.5 rounded-lg bg-slate-800/70 text-slate-400 mr-12">
-                Analyzing...
+                Analyzing telemetry...
               </div>
             )}
             <div ref={endRef} />

@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { apiRequest, getReportDownloadUrl } from "../api";
-import { Download, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { Download, ChevronLeft, ChevronRight, Search, Sparkles } from "lucide-react";
+import {
+  computeDriftMap,
+  triggerAiAnalysis,
+  exportExecutivePdf,
+  exportScanJson,
+} from "../utils/scanInsights";
 
 export default function HistoryPage() {
   const [items, setItems] = useState([]);
@@ -42,12 +48,14 @@ export default function HistoryPage() {
     fetchHistory(1);
   };
 
+  const driftMap = computeDriftMap(items);
+
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold text-white">Audit & Scan History</h2>
         <p className="text-sm text-slate-400">
-          Server-side paginated audit logs with domain search and score threshold filtering
+          Server-side paginated audit logs with drift tracking, AI analysis, and report exports
         </p>
       </div>
 
@@ -86,11 +94,11 @@ export default function HistoryPage() {
             <thead>
               <tr className="border-b border-slate-800 bg-slate-900/60 text-slate-400">
                 <th className="py-3 px-4">ID</th>
-                <th className="py-3 px-4">Target</th>
+                <th className="py-3 px-4">Target & Drift</th>
                 <th className="py-3 px-4">Resolved IP</th>
                 <th className="py-3 px-4">Open Ports</th>
                 <th className="py-3 px-4">Score</th>
-                <th className="py-3 px-4">Report</th>
+                <th className="py-3 px-4">Actions & Reports</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -107,30 +115,81 @@ export default function HistoryPage() {
                   </td>
                 </tr>
               ) : (
-                items.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-800/30">
-                    <td className="py-3 px-4 font-mono text-slate-400">#{item.id}</td>
-                    <td className="py-3 px-4 font-medium text-white">{item.target}</td>
-                    <td className="py-3 px-4 font-mono text-slate-300">{item.resolved_ip}</td>
-                    <td className="py-3 px-4 text-slate-300">{item.open_ports_count}</td>
-                    <td className="py-3 px-4 font-semibold text-sky-400">
-                      {item.security_score} / 100
-                    </td>
-                    <td className="py-3 px-4">
-                      {item.report_url && (
-                        <a
-                          href={getReportDownloadUrl(item.report_url)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-sky-400 hover:text-sky-300"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>Report</span>
-                        </a>
-                      )}
-                    </td>
-                  </tr>
-                ))
+                items.map((item) => {
+                  const drift = driftMap[item.id];
+                  const hasRiskIncrease =
+                    drift && !drift.isBaseline && (drift.scoreDelta < 0 || drift.portsDelta > 0);
+
+                  return (
+                    <tr key={item.id} className="hover:bg-slate-800/30">
+                      <td className="py-3 px-4 font-mono text-slate-400">#{item.id}</td>
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-white">{item.target}</div>
+                        {drift && !drift.isBaseline && (
+                          <span
+                            className={`inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-medium ${
+                              hasRiskIncrease
+                                ? "bg-amber-950/80 text-amber-300 border border-amber-800/70"
+                                : drift.scoreDelta > 0 || drift.portsDelta < 0
+                                ? "bg-emerald-950/80 text-emerald-300 border border-emerald-800/70"
+                                : "bg-slate-800/80 text-slate-400 border border-slate-700/70"
+                            }`}
+                          >
+                            {drift.scoreDelta === 0 && drift.portsDelta === 0
+                              ? "No Drift"
+                              : `Score ${
+                                  drift.scoreDelta >= 0 ? `+${drift.scoreDelta}` : drift.scoreDelta
+                                } | Ports ${
+                                  drift.portsDelta >= 0 ? `+${drift.portsDelta}` : drift.portsDelta
+                                }`}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-slate-300">{item.resolved_ip}</td>
+                      <td className="py-3 px-4 text-slate-300">{item.open_ports_count}</td>
+                      <td className="py-3 px-4 font-semibold text-sky-400">
+                        {item.security_score} / 100
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => triggerAiAnalysis(item)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-sky-950 hover:bg-sky-900 border border-sky-700/80 text-sky-200 text-xs font-medium transition"
+                          >
+                            <Sparkles className="w-3 h-3" />
+                            <span>AI Analyze</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => exportExecutivePdf(item, drift)}
+                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs transition"
+                          >
+                            PDF
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => exportScanJson(item)}
+                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs transition"
+                          >
+                            JSON
+                          </button>
+                          {item.report_url && (
+                            <a
+                              href={getReportDownloadUrl(item.report_url)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-sky-400 hover:text-sky-300"
+                            >
+                              <Download className="w-3 h-3" />
+                              <span>Raw</span>
+                            </a>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

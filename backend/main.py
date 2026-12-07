@@ -197,6 +197,9 @@ app = FastAPI(
 from chat_router import router as chat_router
 app.include_router(chat_router)
 
+from security_middleware import SecurityAndRateLimitMiddleware
+app.add_middleware(SecurityAndRateLimitMiddleware, max_requests=60, window_seconds=60)
+
 # --- CORS Configuration ---
 app.add_middleware(
     CORSMiddleware,
