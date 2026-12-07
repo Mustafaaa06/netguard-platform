@@ -3,6 +3,33 @@
 @tailwind utilities;
 
 body {
-  background-color: #090d16;
+  background-color: #07090d;
   color: #e2e8f0;
+}
+
+
+.bg-\[\#111827\] {
+  background-color: #0d1117 !important;
+  border-color: rgba(30, 41, 59, 0.85) !important;
+}
+
+
+.bg-sky-600 {
+  background-color: #230b10 !important;
+  border: 1px solid rgba(239, 35, 60, 0.8) !important;
+  color: #ef233c !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.05em;
+  box-shadow: 0 0 18px rgba(239, 35, 60, 0.14);
+}
+
+.bg-sky-600:hover,
+.hover\:bg-sky-500:hover {
+  background-color: #330f17 !important;
+  color: #ff4d63 !important;
+}
+
+
+.recharts-bar-rectangle path {
+  fill: #ef233c !important;
 }

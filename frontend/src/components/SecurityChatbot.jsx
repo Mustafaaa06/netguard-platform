@@ -171,7 +171,7 @@ export default function SecurityChatbot() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="ml-auto flex items-center gap-2 px-4 py-3 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium shadow-lg shadow-sky-950/50 transition"
+        className="ml-auto flex items-center gap-2 px-4 py-3 rounded-full bg-[#230b10] hover:bg-[#330f17] border border-[#ef233c]/80 text-[#ef233c] font-mono text-xs tracking-widest uppercase font-semibold shadow-[0_0_20px_rgba(239,35,60,0.25)] transition cursor-pointer"
       >
         <span>{open ? "Close AI" : "NetGuard AI"}</span>
       </button>
