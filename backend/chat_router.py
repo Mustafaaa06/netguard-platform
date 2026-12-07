@@ -1,4 +1,3 @@
-import os
 import json
 import urllib.request
 from typing import List, Optional, Dict, Any
@@ -7,9 +6,17 @@ from pydantic import BaseModel
 
 router = APIRouter(prefix="/api/v1/chat", tags=["AI Security Assistant"])
 
-SYSTEM_PROMPT = """You are NetGuard AI, a senior cybersecurity analyst integrated into the NetGuard Security Platform.
-When scan_context is provided, analyze that specific target's Security Score, open ports, and missing HTTP security headers, and provide a prioritized remediation checklist.
-Language rule: Understand English and Arabic (MSA & Egyptian). Always reply in the exact same language used in the user's message. Keep responses concise, bulleted, and actionable."""
+SYSTEM_PROMPT = """You are NetGuard AI, an expert, friendly, and sharp cybersecurity & network reconnaissance assistant built into the NetGuard Security Platform.
+Your capabilities:
+1. Analyze network scan results (open ports, exposed services, resolved IPs, missing HTTP security headers, and Security Scores).
+2. Give exact, actionable remediation commands/configs (Nginx, Apache, Vercel, UFW firewall, SSH hardening).
+3. Answer any cybersecurity, networking, OWASP Top 10, Linux, or web security question naturally and thoroughly.
+4. Explain NetGuard features (Live Scanner, Drift Detection, RBAC roles: Super Admin, Analyst, Viewer).
+
+Rules:
+- Understand English, Modern Standard Arabic, and Egyptian Arabic fluently.
+- Always respond in the exact same language and tone the user used in their message.
+- Be conversational, clear, structured with concise bullet points, and directly helpful without robotic filler."""
 
 
 class ChatMessage(BaseModel):
@@ -27,87 +34,84 @@ def is_arabic(text: str) -> bool:
     return any("\u0600" <= ch <= "\u06FF" for ch in text)
 
 
-def analyze_scan_fallback(ctx: Dict[str, Any], ar: bool) -> str:
-    target = ctx.get("target", "Target")
-    score = ctx.get("score", "N/A")
-    ports = ctx.get("ports", [])
-    missing = ctx.get("missing_headers", [])
-
-    ports_str = ", ".join(str(p) for p in ports) if ports else ("None" if not ar else "لا يوجد")
-    headers_str = ", ".join(str(h) for h in missing) if missing else ("None" if not ar else "لا يوجد")
+def local_knowledge_backup(query: str, scan_context: Optional[Dict[str, Any]] = None) -> str:
+    ar = is_arabic(query)
+    if scan_context:
+        target = scan_context.get("target", "Target")
+        score = scan_context.get("score", "N/A")
+        ports = scan_context.get("ports") or scan_context.get("open_ports_count", "N/A")
+        missing = scan_context.get("missing_headers", [])
+        missing_str = ", ".join(missing) if missing else ("HSTS / CSP / X-Frame-Options" if not ar else "ترويسات الحماية القياسية")
+        if ar:
+            return (
+                f"تحليل الفحص للهدف **{target}** (التقييم: {score}/100):\n"
+                f"• المنافذ المفتوحة: {ports}\n"
+                f"• الترويسات الناقصة: {missing_str}\n"
+                f"• خطوات التأمين:\n"
+                f"  1. اقفل أي منافذ إدارية (زي 22 SSH أو 3389 RDP) عن الإنترنت العام وخليها من خلال VPN فقط.\n"
+                f"  2. ضيف ترويسات `Strict-Transport-Security` و `Content-Security-Policy` و `X-Frame-Options` في إعدادات السيرفر عشان توصل لتقييم 100/100."
+            )
+        return (
+            f"Security Analysis for **{target}** (Score: {score}/100):\n"
+            f"• Exposed Ports: {ports}\n"
+            f"• Missing Headers: {missing_str}\n"
+            f"• Actionable Fixes:\n"
+            f"  1. Restrict administrative ports (22 SSH, 3389 RDP) behind a VPN or firewall allowlist.\n"
+            f"  2. Enforce `Strict-Transport-Security`, `Content-Security-Policy`, and `X-Frame-Options` to reach 100/100."
+        )
 
     if ar:
         return (
-            f"تقرير تحليل الذكاء الاصطناعي للهدف: {target} (التقييم: {score}/100)\n"
-            f"• المنافذ المفتوحة المكتشفة: {ports_str}\n"
-            f"• ترويسات الأمان الناقصة: {headers_str}\n"
-            f"• خطة الإصلاح المقترحة:\n"
-            f"  1. أغلق أي منافذ إدارية (مثل 22 أو 3389) عن الإنترنت العام واحصرها بـ VPN.\n"
-            f"  2. فعّل ترويسات HSTS و Content-Security-Policy في إعدادات السيرفر لرفع التقييم إلى 100/100."
+            "معاك NetGuard AI. اسألني في أي حاجة تخص الأمن السيبراني، تحليل البورتات، ثغرات OWASP، "
+            "أو اضغط **AI Analyze** جنب أي فحص في صفحة السجل عشان أراجعلك التقرير بتاعه بالتفصيل."
         )
     return (
-        f"AI Security Audit for {target} (Score: {score}/100):\n"
-        f"• Exposed Open Ports: {ports_str}\n"
-        f"• Missing Security Headers: {headers_str}\n"
-        f"• Prioritized Remediation:\n"
-        f"  1. Restrict administrative ports (e.g., 22 SSH, 3389 RDP) behind firewall/VPN rules.\n"
-        f"  2. Enforce HSTS, CSP, and X-Frame-Options headers on the web server to reach 100/100."
-    )
-
-
-def fallback_security_reply(query: str, scan_context: Optional[Dict[str, Any]] = None) -> str:
-    ar = is_arabic(query)
-    if scan_context:
-        return analyze_scan_fallback(scan_context, ar)
-
-    q = query.lower()
-    if any(k in q for k in ["port", "ssh", "22", "80", "443", "3389", "rdp", "منفذ", "بورت"]):
-        return (
-            "تحليل المنافذ الشائعة:\n• Port 22 (SSH): قيده بـ VPN ومفاتيح SSH.\n• Port 80 (HTTP): حوّل كل الترافيك تلقائياً إلى 443 (HTTPS).\n• Ports 3306/5432: احصر قواعد البيانات على الشبكة الداخلية فقط."
-            if ar else
-            "Open Ports Risk Summary:\n• Port 22 (SSH): Restrict via VPN & SSH keys.\n• Port 80 (HTTP): Enforce HTTPS redirect to 443.\n• Ports 3306/5432: Bind databases to internal/private networks only."
-        )
-    if any(k in q for k in ["header", "hsts", "csp", "x-frame", "ترويس", "هيدر"]):
-        return (
-            "أهم ترويسات الأمان:\n• HSTS: يجبر المتصفح على HTTPS.\n• CSP: يمنع هجمات XSS.\n• X-Frame-Options: يحمي من Clickjacking."
-            if ar else
-            "Key HTTP Security Headers:\n• HSTS: Enforces strict HTTPS.\n• CSP: Mitigates XSS attacks.\n• X-Frame-Options: Prevents Clickjacking."
-        )
-    return (
-        "اسألني عن أي منفذ مفتوح، ترويسات الأمان، أو اضغط Analyze with AI بجانب أي فحص في السجل."
-        if ar else
-        "Ask me about open ports, HTTP headers, or click 'Analyze with AI' on any scan in Scan History."
+        "I'm NetGuard AI. Ask me anything about cybersecurity, open ports, OWASP vulnerabilities, "
+        "server hardening, or click **AI Analyze** next to any scan in Scan History for a tailored audit."
     )
 
 
 @router.post("")
 def chat_with_assistant(payload: ChatRequest):
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        return {"reply": fallback_security_reply(payload.message, payload.scan_context), "mode": "built-in"}
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
 
-    contents = []
-    for msg in (payload.history or [])[-6:]:
-        role = "model" if msg.role == "assistant" else "user"
-        contents.append({"role": role, "parts": [{"text": msg.content}]})
+    for msg in (payload.history or [])[-8:]:
+        role = "assistant" if msg.role == "assistant" else "user"
+        messages.append({"role": role, "content": msg.content})
 
-    user_text = payload.message
+    user_content = payload.message
     if payload.scan_context:
-        user_text += f"\n\n[Attached Scan Telemetry]: {json.dumps(payload.scan_context)}"
-    contents.append({"role": "user", "parts": [{"text": user_text}]})
+        user_content += f"\n\n[Live Scan Context Data]: {json.dumps(payload.scan_context)}"
+    messages.append({"role": "user", "content": user_content})
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
     body = json.dumps({
-        "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-        "contents": contents,
-        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 650},
+        "model": "openai",
+        "messages": messages,
+        "temperature": 0.5,
     }).encode("utf-8")
 
-    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+    req = urllib.request.Request(
+        "https://text.pollinations.ai/openai",
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "NetGuard-SOC-Client/2.0",
+        },
+        method="POST",
+    )
+
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            reply_text = data["candidates"][0]["content"]["parts"][0]["text"]
-            return {"reply": reply_text, "mode": "ai"}
+        with urllib.request.urlopen(req, timeout=18) as resp:
+            raw = resp.read().decode("utf-8").strip()
+            try:
+                parsed = json.loads(raw)
+                reply_text = parsed["choices"][0]["message"]["content"].strip()
+            except Exception:
+                reply_text = raw
+
+            if reply_text:
+                return {"reply": reply_text, "mode": "free-llm"}
     except Exception:
-        return {"reply": fallback_security_reply(payload.message, payload.scan_context), "mode": "fallback"}
+        pass
+
+    return {"reply": local_knowledge_backup(payload.message, payload.scan_context), "mode": "built-in"}

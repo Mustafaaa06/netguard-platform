@@ -8,7 +8,6 @@ body {
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
-
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -24,12 +23,11 @@ body {
   background: #ef233c;
 }
 
-
 .bg-\[\#111827\] {
   position: relative;
   background-color: #0d1117 !important;
   border-color: rgba(30, 41, 59, 0.85) !important;
-  box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.85);
 }
 
 .bg-\[\#111827\]::before {
@@ -46,6 +44,30 @@ body {
   z-index: 10;
 }
 
+main .bg-slate-900,
+main .bg-slate-900\/60,
+main .bg-slate-900\/50,
+main .bg-slate-800\/60,
+main .bg-slate-800\/50,
+main .bg-slate-800\/40 {
+  background-color: #090d13 !important;
+  border-color: rgba(30, 36, 48, 0.95) !important;
+}
+
+main select {
+  background-color: #090d13 !important;
+  border: 1px solid rgba(51, 65, 85, 0.7) !important;
+  color: #f1f5f9 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-size: 12px !important;
+  transition: border-color 0.2s ease;
+}
+
+main select:hover,
+main select:focus {
+  border-color: rgba(239, 35, 60, 0.75) !important;
+  outline: none !important;
+}
 
 .bg-sky-600 {
   background-color: #230b10 !important;
@@ -63,7 +85,6 @@ body {
   color: #ff4d63 !important;
   box-shadow: 0 0 22px rgba(239, 35, 60, 0.25);
 }
-
 
 .text-sky-400,
 .text-sky-500 {
@@ -88,6 +109,21 @@ body {
 
 .recharts-bar-rectangle path {
   fill: #ef233c !important;
+}
+
+
+path.recharts-sector[fill="#0ea5e9"],
+path.recharts-sector[fill="#38bdf8"],
+path.recharts-sector[fill="#0284c7"],
+path.recharts-sector[fill="#3b82f6"] {
+  fill: #9f1239 !important;
+}
+
+.recharts-legend-item .recharts-surface path[fill="#0ea5e9"],
+.recharts-legend-item .recharts-surface path[fill="#38bdf8"],
+.recharts-legend-item .recharts-surface path[fill="#0284c7"],
+.recharts-legend-item .recharts-surface path[fill="#3b82f6"] {
+  fill: #9f1239 !important;
 }
 
 .recharts-default-tooltip {
