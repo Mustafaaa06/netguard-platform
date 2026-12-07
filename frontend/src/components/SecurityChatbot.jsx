@@ -9,31 +9,72 @@ const QUICK_PROMPTS = [
   "How to fix CSP & HSTS?",
 ];
 
+function renderInline(text) {
+  const tokens = text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/g);
+  return tokens.map((token, idx) => {
+    if (token.startsWith("`") && token.endsWith("`") && token.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="px-1.5 py-0.5 rounded bg-black/70 border border-slate-800 text-[#ef233c] font-mono text-[11px]"
+        >
+          {token.slice(1, -1)}
+        </code>
+      );
+    }
+    if (token.startsWith("**") && token.endsWith("**") && token.length > 4) {
+      return (
+        <strong key={idx} className="text-white font-semibold">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={idx}>{token}</span>;
+  });
+}
+
 function FormattedMessage({ text }) {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  const blocks = text.split(/(```[\s\S]*?```)/g);
+
   return (
-    <>
-      {parts.map((part, i) => {
-        if (part.startsWith("**") && part.endsWith("**")) {
+    <div className="space-y-1.5">
+      {blocks.map((block, bIdx) => {
+        if (block.startsWith("```") && block.endsWith("```") && block.length >= 6) {
+          const content = block.replace(/^```[^\n]*\n?/, "").replace(/```$/, "");
           return (
-            <strong key={i} className="text-white font-semibold">
-              {part.slice(2, -2)}
-            </strong>
-          );
-        }
-        if (part.startsWith("`") && part.endsWith("`")) {
-          return (
-            <code
-              key={i}
-              className="px-1.5 py-0.5 rounded bg-black/60 border border-slate-800 text-[#ef233c] font-mono text-[11px]"
+            <pre
+              key={bIdx}
+              dir="ltr"
+              className="p-2.5 rounded-lg bg-black/80 border border-slate-800 text-emerald-300 font-mono text-[11px] overflow-x-auto whitespace-pre"
             >
-              {part.slice(1, -1)}
-            </code>
+              {content}
+            </pre>
           );
         }
-        return <span key={i}>{part}</span>;
+
+        return block.split("\n").map((line, lIdx) => {
+          const trimmed = line.trim();
+          if (trimmed.startsWith("### ")) {
+            return (
+              <div
+                key={`${bIdx}-${lIdx}`}
+                className="pt-1.5 font-mono text-xs font-bold text-[#ef233c] tracking-wide"
+              >
+                {renderInline(trimmed.slice(4))}
+              </div>
+            );
+          }
+          if (!trimmed) {
+            return <div key={`${bIdx}-${lIdx}`} className="h-1" />;
+          }
+          return (
+            <div key={`${bIdx}-${lIdx}`} className="leading-relaxed">
+              {renderInline(line)}
+            </div>
+          );
+        });
       })}
-    </>
+    </div>
   );
 }
 
@@ -56,7 +97,6 @@ export default function SecurityChatbot() {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, open]);
 
-  // سحب بيانات المنصة الحية ليعمل الشات بوت كـ AI Agent متصل بالنظام
   const fetchLiveTelemetry = async () => {
     try {
       const [scansRes, alertsRes, dashRes] = await Promise.allSettled([
@@ -176,7 +216,7 @@ export default function SecurityChatbot() {
               <div
                 key={idx}
                 dir="auto"
-                className={`p-3 rounded-lg whitespace-pre-line leading-relaxed ${
+                className={`p-3 rounded-lg ${
                   m.role === "user"
                     ? "bg-[#2b0d14] border border-[#ef233c]/60 text-red-100 ml-8"
                     : "bg-[#12161f] text-slate-200 mr-4 border border-slate-800/90"

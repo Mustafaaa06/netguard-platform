@@ -136,3 +136,26 @@ path.recharts-sector[fill="#3b82f6"] {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
   font-size: 12px !important;
 }
+
+.recharts-legend-item-text[style*="14, 165, 233"],
+.recharts-legend-item-text[style*="56, 189, 248"],
+.recharts-legend-item-text[style*="2, 132, 199"],
+.recharts-legend-item-text[style*="59, 130, 246"],
+.recharts-legend-item-text[style*="0ea5e9" i],
+.recharts-legend-item-text[style*="38bdf8" i] {
+  color: #f43f5e !important;
+}
+
+.recharts-wrapper text[fill="#0ea5e9"],
+.recharts-wrapper text[fill="#38bdf8"],
+.recharts-wrapper text[fill="#0284c7"],
+.recharts-wrapper text[fill="#3b82f6"] {
+  fill: #f43f5e !important;
+}
+
+.recharts-wrapper path[stroke="#0ea5e9"],
+.recharts-wrapper path[stroke="#38bdf8"],
+.recharts-wrapper path[stroke="#0284c7"],
+.recharts-wrapper path[stroke="#3b82f6"] {
+  stroke: #f43f5e !important;
+}
