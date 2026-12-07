@@ -23,14 +23,14 @@ body {
   background: #ef233c;
 }
 
-.bg-[\#111827] {
+.bg-\[\#111827\] {
   position: relative;
   background-color: #0d1117 !important;
   border-color: rgba(38, 43, 54, 0.9) !important;
   box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.85);
 }
 
-.bg-[\#111827]::before {
+.bg-\[\#111827\]::before {
   content: "";
   position: absolute;
   top: -1px;
@@ -111,25 +111,65 @@ main select:focus {
   border-color: rgba(239, 35, 60, 0.75) !important;
 }
 
+/* إزالة الإطار الأبيض عند الضغط على الرسم البياني */
+.recharts-sector:focus,
+.recharts-layer:focus,
+.recharts-surface:focus,
+.recharts-wrapper *:focus {
+  outline: none !important;
+}
+
+/* تغيير المستطيل الرمادي الفاتح عند الوقوف على الأعمدة إلى ظل أحمر داكن */
+.recharts-tooltip-cursor {
+  fill: rgba(239, 35, 60, 0.08) !important;
+}
+
+/* أعمدة الـ Bar Chart ونص الـ Tooltip الخاص بها بالأحمر */
 .recharts-bar-rectangle path {
   fill: #ef233c !important;
 }
 
+.recharts-wrapper:has(.recharts-bar) .recharts-tooltip-item {
+  color: #ef233c !important;
+}
+
+/* مستوى الخطورة low بالأخضر القياسي في الـ Pie Chart */
 path.recharts-sector[fill="#0ea5e9"],
 path.recharts-sector[fill="#38bdf8"],
 path.recharts-sector[fill="#0284c7"],
-path.recharts-sector[fill="#3b82f6"] {
-  fill: #10b981 !important;
-}
-
+path.recharts-sector[fill="#3b82f6"],
 .recharts-legend-item .recharts-surface path[fill="#0ea5e9"],
 .recharts-legend-item .recharts-surface path[fill="#38bdf8"],
 .recharts-legend-item .recharts-surface path[fill="#0284c7"],
-.recharts-legend-item .recharts-surface path[fill="#3b82f6"] {
+.recharts-legend-item .recharts-surface path[fill="#3b82f6"],
+.recharts-wrapper text[fill="#0ea5e9"],
+.recharts-wrapper text[fill="#38bdf8"],
+.recharts-wrapper text[fill="#0284c7"],
+.recharts-wrapper text[fill="#3b82f6"] {
   fill: #10b981 !important;
+}
+
+.recharts-wrapper path[stroke="#0ea5e9"],
+.recharts-wrapper path[stroke="#38bdf8"],
+.recharts-wrapper path[stroke="#0284c7"],
+.recharts-wrapper path[stroke="#3b82f6"] {
+  stroke: #10b981 !important;
+}
+
+.recharts-legend-item-text[style*="14, 165, 233"],
+.recharts-legend-item-text[style*="56, 189, 248"],
+.recharts-legend-item-text[style*="2, 132, 199"],
+.recharts-legend-item-text[style*="59, 130, 246"],
+.recharts-legend-item-text[style*="0ea5e9" i],
+.recharts-legend-item-text[style*="38bdf8" i],
+.recharts-wrapper:has(.recharts-pie) .recharts-tooltip-item:not([style*="234"]):not([style*="245"]):not([style*="239"]):not([style*="eab308" i]):not([style*="f59e0b" i]):not([style*="ef4444" i]) {
+  color: #10b981 !important;
 }
 
 .recharts-default-tooltip {
   background-color: #0d1117 !important;
   border: 1px solid rgba(239, 35, 60, 0.6) !important;
-  border-radius: 0.5rem !important
+  border-radius: 0.5rem !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-size: 12px !important;
+}
