@@ -1,23 +1,53 @@
 import { useState, useRef, useEffect } from "react";
+import { apiRequest } from "../api";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 const QUICK_PROMPTS = [
-  "Explain Open Ports risk",
-  "How to fix HSTS & CSP?",
-  "How is Security Score calculated?",
+  "Analyze my active alerts",
+  "Explain Open Ports in detail",
+  "How to fix CSP & HSTS?",
 ];
+
+function FormattedMessage({ text }) {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return (
+    <>
+      {parts.map((part, i) => {
+        if (part.startsWith("**") && part.endsWith("**")) {
+          return (
+            <strong key={i} className="text-white font-semibold">
+              {part.slice(2, -2)}
+            </strong>
+          );
+        }
+        if (part.startsWith("`") && part.endsWith("`")) {
+          return (
+            <code
+              key={i}
+              className="px-1.5 py-0.5 rounded bg-black/60 border border-slate-800 text-[#ef233c] font-mono text-[11px]"
+            >
+              {part.slice(1, -1)}
+            </code>
+          );
+        }
+        return <span key={i}>{part}</span>;
+      })}
+    </>
+  );
+}
 
 export default function SecurityChatbot() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [activeContext, setActiveContext] = useState(null);
+  const [telemetry, setTelemetry] = useState(null);
   const [messages, setMessages] = useState([
     {
       role: "assistant",
       content:
-        "NetGuard AI online. Ask me in English or Arabic about open ports, security headers, or click 'AI Analyze' on any scan.",
+        "NetGuard AI Agent online. I have live visibility into your targets, scans, and alerts. Ask me to audit your security posture or request a detailed technical breakdown.",
     },
   ]);
   const endRef = useRef(null);
@@ -25,6 +55,33 @@ export default function SecurityChatbot() {
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, open]);
+
+  // سحب بيانات المنصة الحية ليعمل الشات بوت كـ AI Agent متصل بالنظام
+  const fetchLiveTelemetry = async () => {
+    try {
+      const [scansRes, alertsRes, dashRes] = await Promise.allSettled([
+        apiRequest("/api/v1/scans?page=1&limit=5"),
+        apiRequest("/api/v1/alerts"),
+        apiRequest("/api/v1/dashboard"),
+      ]);
+
+      const nextTelemetry = {
+        recent_scans: scansRes.status === "fulfilled" ? scansRes.value?.items || [] : [],
+        alerts: alertsRes.status === "fulfilled" ? alertsRes.value || [] : [],
+        summary: dashRes.status === "fulfilled" ? dashRes.value || {} : {},
+      };
+      setTelemetry(nextTelemetry);
+      return nextTelemetry;
+    } catch {
+      return telemetry;
+    }
+  };
+
+  useEffect(() => {
+    if (open) {
+      fetchLiveTelemetry();
+    }
+  }, [open]);
 
   const sendMessage = async (textToSend, overrideContext = null) => {
     const text = (textToSend ?? input).trim();
@@ -37,13 +94,15 @@ export default function SecurityChatbot() {
     setLoading(true);
 
     try {
+      const latestTelemetry = telemetry || (await fetchLiveTelemetry());
       const res = await fetch(`${API_URL}/api/v1/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
-          history: updated.slice(-6),
+          history: updated.slice(-10),
           scan_context: contextToUse,
+          live_telemetry: latestTelemetry,
         }),
       });
       const data = await res.json();
@@ -54,7 +113,7 @@ export default function SecurityChatbot() {
     } catch {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: "Connection error. Please check your network and try again." },
+        { role: "assistant", content: "Connection error. Please verify network connectivity." },
       ]);
     } finally {
       setLoading(false);
@@ -67,7 +126,7 @@ export default function SecurityChatbot() {
       if (!ctx) return;
       setOpen(true);
       setActiveContext(ctx);
-      sendMessage(`Analyze scan results for ${ctx.target} and recommend security fixes.`, ctx);
+      sendMessage(`Analyze scan results for ${ctx.target} in detail and provide remediation steps.`, ctx);
     };
     window.addEventListener("netguard:analyze-scan", handleAnalyzeEvent);
     return () => window.removeEventListener("netguard:analyze-scan", handleAnalyzeEvent);
@@ -76,15 +135,15 @@ export default function SecurityChatbot() {
   return (
     <div className="fixed bottom-5 right-5 z-50">
       {open && (
-        <div className="relative mb-3 w-[calc(100vw-2.5rem)] sm:w-96 rounded-xl bg-[#0d1117] border border-slate-800/90 shadow-2xl flex flex-col overflow-hidden">
+        <div className="relative mb-3 w-[calc(100vw-2.5rem)] sm:w-[420px] rounded-xl bg-[#0d1117] border border-slate-800/90 shadow-2xl flex flex-col overflow-hidden">
           <span className="pointer-events-none absolute top-0 left-0 w-3.5 h-3.5 border-t-2 border-l-2 border-[#ef233c] rounded-tl-xl z-10" />
           <span className="pointer-events-none absolute bottom-0 right-0 w-3.5 h-3.5 border-b-2 border-r-2 border-[#ef233c] rounded-br-xl z-10" />
 
-          <div className="px-4 py-3 bg-[#090c10] border-b border-slate-800 flex items-center justify-between">
+          <div className="px-4 py-3 bg-[#090b10] border-b border-slate-800 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#ef233c] animate-pulse" />
               <span className="text-xs font-mono tracking-[0.16em] uppercase font-bold text-slate-100">
-                NETGUARD <span className="text-[#ef233c]">AI</span> TERMINAL
+                NETGUARD <span className="text-[#ef233c]">AI</span> AGENT
               </span>
             </div>
             <button
@@ -112,23 +171,23 @@ export default function SecurityChatbot() {
             </div>
           )}
 
-          <div className="p-3 h-72 overflow-y-auto space-y-2.5 text-xs">
+          <div className="p-3 h-80 overflow-y-auto space-y-2.5 text-xs">
             {messages.map((m, idx) => (
               <div
                 key={idx}
                 dir="auto"
-                className={`p-2.5 rounded-lg whitespace-pre-line leading-relaxed ${
+                className={`p-3 rounded-lg whitespace-pre-line leading-relaxed ${
                   m.role === "user"
                     ? "bg-[#2b0d14] border border-[#ef233c]/60 text-red-100 ml-8"
-                    : "bg-[#131822] text-slate-200 mr-6 border border-slate-800"
+                    : "bg-[#12161f] text-slate-200 mr-4 border border-slate-800/90"
                 }`}
               >
-                {m.content}
+                <FormattedMessage text={m.content} />
               </div>
             ))}
             {loading && (
-              <div className="p-2.5 rounded-lg bg-[#131822] border border-slate-800 text-[#ef233c] font-mono mr-12">
-                Analyzing telemetry...
+              <div className="p-2.5 rounded-lg bg-[#12161f] border border-slate-800 text-[#ef233c] font-mono mr-12">
+                Agent analyzing telemetry...
               </div>
             )}
             <div ref={endRef} />
@@ -140,7 +199,7 @@ export default function SecurityChatbot() {
                 key={q}
                 type="button"
                 onClick={() => sendMessage(q)}
-                className="shrink-0 px-2.5 py-1 rounded-full bg-[#131822] hover:bg-[#230b10] hover:border-[#ef233c]/60 text-slate-300 hover:text-red-200 text-[11px] font-mono border border-slate-800 transition"
+                className="shrink-0 px-2.5 py-1 rounded-full bg-[#12161f] hover:bg-[#230b10] hover:border-[#ef233c]/60 text-slate-300 hover:text-red-200 text-[11px] font-mono border border-slate-800 transition"
               >
                 {q}
               </button>
@@ -152,14 +211,14 @@ export default function SecurityChatbot() {
               e.preventDefault();
               sendMessage();
             }}
-            className="p-2.5 border-t border-slate-800 flex gap-2 bg-[#090c10]"
+            className="p-2.5 border-t border-slate-800 flex gap-2 bg-[#090b10]"
           >
             <input
               type="text"
               dir="auto"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Query security AI (EN / عربي)..."
+              placeholder="Ask agent or request detailed analysis..."
               className="flex-1 px-3 py-1.5 rounded-lg bg-[#0d1117] border border-slate-800 text-slate-100 text-xs font-mono focus:outline-none focus:border-[#ef233c]/70"
             />
             <button

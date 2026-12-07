@@ -26,7 +26,7 @@ body {
 .bg-\[\#111827\] {
   position: relative;
   background-color: #0d1117 !important;
-  border-color: rgba(30, 41, 59, 0.85) !important;
+  border-color: rgba(38, 43, 54, 0.9) !important;
   box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.85);
 }
 
@@ -44,19 +44,24 @@ body {
   z-index: 10;
 }
 
-main .bg-slate-900,
-main .bg-slate-900\/60,
-main .bg-slate-900\/50,
-main .bg-slate-800\/60,
-main .bg-slate-800\/50,
-main .bg-slate-800\/40 {
-  background-color: #090d13 !important;
-  border-color: rgba(30, 36, 48, 0.95) !important;
+main [class*="bg-slate-950"],
+main [class*="bg-slate-900"],
+main [class*="bg-slate-800"],
+main [class*="bg-[#0f172a]"],
+main [class*="bg-[#1e293b]"] {
+  background-color: #090b10 !important;
+  border-color: rgba(36, 40, 50, 0.95) !important;
+}
+
+main button[class*="bg-slate-800"]:hover,
+main button[class*="bg-slate-900"]:hover {
+  background-color: #161a23 !important;
+  border-color: rgba(239, 35, 60, 0.5) !important;
 }
 
 main select {
-  background-color: #090d13 !important;
-  border: 1px solid rgba(51, 65, 85, 0.7) !important;
+  background-color: #090b10 !important;
+  border: 1px solid rgba(45, 50, 62, 0.9) !important;
   color: #f1f5f9 !important;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
   font-size: 12px !important;
@@ -106,11 +111,9 @@ main select:focus {
   border-color: rgba(239, 35, 60, 0.75) !important;
 }
 
-
 .recharts-bar-rectangle path {
   fill: #ef233c !important;
 }
-
 
 path.recharts-sector[fill="#0ea5e9"],
 path.recharts-sector[fill="#38bdf8"],
