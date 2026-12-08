@@ -20,7 +20,7 @@ const SEVERITY_COLORS = {
   critical: "#ef4444",
   high: "#f97316",
   medium: "#eab308",
-  low: "#38bdf8",
+  low: "#10b981",
 };
 
 export default function DashboardPage() {
@@ -145,6 +145,7 @@ export default function DashboardPage() {
                       borderColor: "#334155",
                       color: "#f8fafc",
                     }}
+                    itemStyle={{ color: "#f8fafc" }}
                   />
                   <Bar dataKey="count" fill="#0284c7" radius={[6, 6, 0, 0]} />
                 </BarChart>
@@ -174,12 +175,15 @@ export default function DashboardPage() {
                     outerRadius={90}
                     label
                   >
-                    {stats.alerts_by_severity.map((entry, idx) => (
-                      <Cell
-                        key={idx}
-                        fill={SEVERITY_COLORS[entry.severity] || "#38bdf8"}
-                      />
-                    ))}
+                    {stats.alerts_by_severity.map((entry, idx) => {
+                      const severityKey = entry.severity?.toString().trim().toLowerCase();
+                      return (
+                        <Cell
+                          key={severityKey || idx}
+                          fill={SEVERITY_COLORS[severityKey] || "#64748b"}
+                        />
+                      );
+                    })}
                   </Pie>
                   <Tooltip
                     contentStyle={{
@@ -187,6 +191,7 @@ export default function DashboardPage() {
                       borderColor: "#334155",
                       color: "#f8fafc",
                     }}
+                    itemStyle={{ color: "#f8fafc" }}
                   />
                   <Legend />
                 </PieChart>

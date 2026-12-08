@@ -1,8 +1,28 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../api";
 import { User, Lock, Eye, EyeOff, Check, Loader2 } from "lucide-react";
+
+async function solveProofOfWork() {
+  const ts = Math.floor(Date.now() / 1000);
+  const randBytes = new Uint8Array(8);
+  window.crypto.getRandomValues(randBytes);
+  const salt = Array.from(randBytes, (b) => b.toString(16).padStart(2, "0")).join("");
+
+  const encoder = new TextEncoder();
+  let nonce = 0;
+
+  while (true) {
+    const payload = `${ts}:${salt}:${nonce}`;
+    const digest = await window.crypto.subtle.digest("SHA-256", encoder.encode(payload));
+    const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    if (hex.startsWith("000")) {
+      return `${payload}:${hex}`;
+    }
+    nonce++;
+  }
+}
 
 function NetGuardLogo() {
   return (
@@ -26,7 +46,6 @@ function NetGuardLogo() {
           </linearGradient>
         </defs>
 
-        {/* Outer & Inner Shield */}
         <path
           d="M50 6 L88 22 V52 C88 78 71 96 50 104 C29 96 12 78 12 52 V22 Z"
           fill="url(#shieldBg)"
@@ -39,7 +58,6 @@ function NetGuardLogo() {
           strokeWidth="1"
         />
 
-        {/* Subtle Circuit Traces */}
         <g stroke="#7f1d1d" strokeWidth="1" opacity="0.85">
           <path d="M34 25 V42 L28 47" />
           <circle cx="34" cy="24" r="1.8" fill="#ef233c" />
@@ -55,7 +73,6 @@ function NetGuardLogo() {
           <circle cx="50" cy="90" r="1.8" fill="#ef233c" />
         </g>
 
-        {/* Red Pulse Wave */}
         <path
           d="M15 54 H34 L40 40 L46 69 L52 32 L58 62 L63 54 H85"
           stroke="#ff2a44"
@@ -77,7 +94,7 @@ export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const [mode, setMode] = useState("login"); // "login" | "register"
+  const [mode, setMode] = useState("login");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -87,19 +104,47 @@ export default function LoginPage() {
   const [verifying, setVerifying] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const powTokenRef = useRef("");
 
-  const runVerification = () => {
+  const runVerification = useCallback(async () => {
     setVerified(false);
     setVerifying(true);
-    setTimeout(() => {
-      setVerifying(false);
+    powTokenRef.current = "";
+    try {
+      const token = await solveProofOfWork();
+      powTokenRef.current = token;
       setVerified(true);
-    }, 650);
-  };
+    } catch {
+      setVerified(false);
+    } finally {
+      setVerifying(false);
+    }
+  }, []);
 
   useEffect(() => {
     runVerification();
-  }, []);
+    // تجديد التوكن تلقائياً كل 4 دقائق قبل انتهاء صلاحيته
+    const refreshTimer = setInterval(runVerification, 240_000);
+
+    // حقن هيدر التحقق التشفيري تلقائياً في طلبات تسجيل الدخول والتسجيل
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (input, init = {}) => {
+      const url = typeof input === "string" ? input : input?.url || "";
+      if (url.includes("/api/v1/auth/login") || url.includes("/api/v1/auth/register")) {
+        const headers = new Headers(init.headers || (typeof input !== "string" ? input.headers : undefined));
+        if (powTokenRef.current) {
+          headers.set("X-NetGuard-PoW", powTokenRef.current);
+        }
+        return originalFetch(input, { ...init, headers });
+      }
+      return originalFetch(input, init);
+    };
+
+    return () => {
+      clearInterval(refreshTimer);
+      window.fetch = originalFetch;
+    };
+  }, [runVerification]);
 
   const switchMode = (newMode) => {
     setMode(newMode);
@@ -108,8 +153,8 @@ export default function LoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!verified) {
-      setError("Please complete the security verification check first.");
+    if (!verified || !powTokenRef.current) {
+      setError("Please wait for cryptographic security verification to complete.");
       return;
     }
 
@@ -130,6 +175,7 @@ export default function LoginPage() {
       navigate("/dashboard");
     } catch (err) {
       setError(err?.message || "Authentication failed. Verify your credentials.");
+      runVerification();
     } finally {
       setLoading(false);
     }
@@ -137,21 +183,16 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#07090d] text-slate-200 flex flex-col items-center justify-center px-4 py-8">
-      {/* Logo */}
       <NetGuardLogo />
 
-      {/* Subtitle */}
       <p className="mt-7 mb-6 text-[11px] font-mono tracking-[0.28em] text-[#ef233c]/90 uppercase text-center">
         [ AUTHENTICATION REQUIRED ]
       </p>
 
-      {/* Terminal Card */}
       <div className="relative w-full max-w-[430px] bg-[#0d1117] border border-slate-800/80 rounded-xl p-6 sm:p-8 shadow-2xl">
-        {/* Red Corner Brackets */}
         <span className="pointer-events-none absolute -top-[1px] -left-[1px] w-4 h-4 border-t-2 border-l-2 border-[#ef233c] rounded-tl-xl" />
         <span className="pointer-events-none absolute -bottom-[1px] -right-[1px] w-4 h-4 border-b-2 border-r-2 border-[#ef233c] rounded-br-xl" />
 
-        {/* Tabs */}
         <div className="grid grid-cols-2 border-b border-slate-800/90 mb-6">
           <button
             type="button"
@@ -203,7 +244,6 @@ export default function LoginPage() {
             </div>
           )}
 
-          {/* Identifier / Email */}
           <div>
             <label className="flex items-center gap-1.5 text-[11px] font-mono tracking-[0.18em] text-slate-400 uppercase mb-2">
               <span className="text-[#ef233c]">›</span> USERNAME
@@ -221,7 +261,6 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Password */}
           <div>
             <label className="flex items-center gap-1.5 text-[11px] font-mono tracking-[0.18em] text-slate-400 uppercase mb-2">
               <span className="text-[#ef233c]">›</span> PASSWORD
@@ -247,12 +286,13 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Security Verification Widget */}
+          {/* Cryptographic SHA-256 Proof-of-Work Widget */}
           <div
             onClick={runVerification}
             role="button"
             tabIndex={0}
             onKeyDown={(e) => e.key === "Enter" && runVerification()}
+            title="Click to regenerate SHA-256 Proof-of-Work challenge token"
             className="mx-auto w-full max-w-[300px] bg-[#161b22] border border-slate-700/80 hover:border-slate-600 rounded px-3.5 py-2.5 flex items-center justify-between cursor-pointer select-none transition"
           >
             <div className="flex items-center gap-2.5">
@@ -264,7 +304,7 @@ export default function LoginPage() {
                 </span>
               )}
               <span className="text-sm text-slate-200 font-medium">
-                {verifying ? "Verifying..." : "Success!"}
+                {verifying ? "Solving PoW..." : "Success!"}
               </span>
             </div>
 
@@ -275,14 +315,13 @@ export default function LoginPage() {
                 </svg>
               </div>
               <span className="text-[9px] font-bold tracking-wider text-slate-200">SECURITY</span>
-              <span className="text-[8px] text-slate-400">Privacy · Help</span>
+              <span className="text-[8px] font-mono text-slate-400">SHA-256 PoW</span>
             </div>
           </div>
 
-          {/* Submit Button */}
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || verifying}
             className="w-full py-3 rounded-lg bg-[#230b10] hover:bg-[#330f17] border border-[#ef233c]/80 text-[#ef233c] font-mono text-xs tracking-[0.25em] font-semibold uppercase flex items-center justify-center gap-2.5 shadow-[0_0_20px_rgba(239,35,60,0.14)] disabled:opacity-50 transition cursor-pointer"
           >
             <span className="text-[10px]">▶</span>
@@ -291,7 +330,6 @@ export default function LoginPage() {
         </form>
       </div>
 
-      {/* Footer Gateway Version */}
       <div className="w-full max-w-[430px] text-right mt-2.5">
         <span className="text-[10px] font-mono tracking-[0.2em] text-slate-600 uppercase">
           SECURE ACCESS GATEWAY · v2.0.0
